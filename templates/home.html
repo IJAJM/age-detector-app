@@ -1,18 +1,144 @@
- <!doctype html>
+<!doctype html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Face Age Predictor</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        :root {
+            --bg: #06120c;
+            --panel: #0b1f15;
+            --line: #1f5238;
+            --text: #d7f5e3;
+            --muted: #8fbfa5;
+            --accent: #34e08a;
+            --accent-ink: #04140b;
+        }
+
+        body {
+            color: var(--text);
+            font-family: ui-monospace, "JetBrains Mono", "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+            background-color: var(--bg);
+            background-image:
+                radial-gradient(ellipse at 50% 0%, rgba(52, 224, 138, 0.12), transparent 60%),
+                linear-gradient(rgba(52, 224, 138, 0.05) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(52, 224, 138, 0.05) 1px, transparent 1px);
+            background-size: auto, 32px 32px, 32px 32px;
+        }
+
+        .panel {
+            background: var(--panel);
+            border: 1px solid var(--line);
+            box-shadow: 0 0 40px rgba(52, 224, 138, 0.08);
+        }
+
+        /* Face-scan viewfinder: corner brackets drawn with one element */
+        .frame {
+            --c: var(--accent);
+            position: relative;
+            overflow: hidden;
+            padding: 22px 18px;
+            background:
+                linear-gradient(var(--c), var(--c)) top left / 16px 2px no-repeat,
+                linear-gradient(var(--c), var(--c)) top left / 2px 16px no-repeat,
+                linear-gradient(var(--c), var(--c)) top right / 16px 2px no-repeat,
+                linear-gradient(var(--c), var(--c)) top right / 2px 16px no-repeat,
+                linear-gradient(var(--c), var(--c)) bottom left / 16px 2px no-repeat,
+                linear-gradient(var(--c), var(--c)) bottom left / 2px 16px no-repeat,
+                linear-gradient(var(--c), var(--c)) bottom right / 16px 2px no-repeat,
+                linear-gradient(var(--c), var(--c)) bottom right / 2px 16px no-repeat,
+                rgba(52, 224, 138, 0.04);
+        }
+
+        /* Scan line only runs while the file input is focused */
+        .frame::after {
+            content: "";
+            position: absolute;
+            left: 0;
+            right: 0;
+            top: 0;
+            height: 2px;
+            background: var(--accent);
+            box-shadow: 0 0 12px var(--accent);
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .frame:focus-within::after {
+            opacity: 0.8;
+            animation: scan 1.8s ease-in-out infinite alternate;
+        }
+
+        @keyframes scan {
+            from { transform: translateY(0); }
+            to { transform: translateY(100px); }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .frame:focus-within::after {
+                animation: none;
+                opacity: 0;
+            }
+        }
+
+        input[type="file"] {
+            width: 100%;
+            color: var(--muted);
+            font-size: 0.8rem;
+            cursor: pointer;
+        }
+
+        input[type="file"]:focus-visible {
+            outline: none;
+        }
+
+        input[type="file"]::file-selector-button {
+            margin-right: 12px;
+            padding: 8px 14px;
+            border: 1px solid var(--line);
+            background: #0f2c1e;
+            color: var(--text);
+            font-family: inherit;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: border-color 0.15s, background 0.15s;
+        }
+
+        input[type="file"]::file-selector-button:hover {
+            border-color: var(--accent);
+            background: #133826;
+        }
+
+        .btn {
+            background: var(--accent);
+            color: var(--accent-ink);
+            font-family: inherit;
+            font-weight: 700;
+            letter-spacing: 0.01em;
+            transition: filter 0.15s, box-shadow 0.15s;
+        }
+
+        .btn:hover {
+            filter: brightness(1.1);
+            box-shadow: 0 0 18px rgba(52, 224, 138, 0.45);
+        }
+
+        .btn:focus-visible {
+            outline: 2px solid var(--text);
+            outline-offset: 3px;
+        }
+    </style>
 </head>
-<body class="bg-gray-100 text-gray-800 flex flex-col justify-center items-center min-h-screen">
-    <div class="bg-white shadow-md rounded px-8 pt-6 pb-8 mb-4 w-96">
-        <h1 class="text-2xl font-bold text-center mb-4">Face Age Predictor</h1>
-        <p class="text-gray-600 text-center mb-6">Upload an image to predict age</p>
-        <form action="/predict" method="post" enctype="multipart/form-data" class="flex flex-col gap-4">
-            <input type="file" name="image" accept="image/*" class="block w-full text-sm text-gray-500 border border-gray-300 rounded-lg cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-400">
-            <button type="submit" class="bg-blue-500 text-white font-bold py-2 px-4 rounded hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-400">Upload</button>
+<body class="flex flex-col justify-center items-center min-h-screen px-4">
+    <div class="panel w-full max-w-md px-8 pt-8 pb-8">
+        <h1 class="text-2xl font-bold text-center mb-2" style="color: var(--accent);">Face Age Predictor</h1>
+        <p class="text-center mb-8 text-sm" style="color: var(--muted);">Upload an image to predict age</p>
+        <form action="/predict" method="post" enctype="multipart/form-data" class="flex flex-col gap-5">
+            <div class="frame">
+                <input type="file" name="image" accept="image/*" aria-label="Choose an image">
+            </div>
+            <button type="submit" class="btn py-3 px-4">Cek Umur Lo</button>
         </form>
     </div>
 </body>
